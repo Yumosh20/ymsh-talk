@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<style>
+html,body{height:100%;margin:0;overflow:hidden;background:transparent;font-family:"Segoe UI",-apple-system,Arial,sans-serif;user-select:none}
+/* Einmal kurz herein und wieder hinaus. */
+#red{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vh;text-align:center;color:#fff;
+  background:radial-gradient(ellipse at center,#d91f1f99,#d91f1fe0);box-shadow:inset 0 0 0 1.2vmin #ff3b3b;opacity:0;animation:blink 1.5s ease-in-out .15s forwards}
+b{font-size:7vmin}span{font-size:2.8vmin;opacity:.92}
+@keyframes blink{22%,62%{opacity:.82}100%{opacity:0}}
+</style>
+</head>
+<body><div id="red"><b>Kein Mikrofonsignal</b><span>ymshTalk nimmt gerade nichts auf.</span></div></body>
+</html>

@@ -1,0 +1,3 @@
+# Kurzer Zielordner: der Vulkan-Bau scheitert unter Windows an zu langen Pfaden.
+[build]
+target-dir = "C:/yb"

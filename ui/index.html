@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<script>addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key||"").toLowerCase()==="s")e.preventDefault()},true)</script>
+<title>Yumosh Talk</title>
+<link rel="stylesheet" href="theme.css">
+<style>
+*{box-sizing:border-box}
+html{background:var(--bg) fixed;min-height:100%;overflow-x:hidden}
+/* Schmale Bildlaufleisten, die oben und unten Abstand zu den runden Ecken halten. */
+::-webkit-scrollbar{width:8px}
+::-webkit-scrollbar-track{background:transparent;margin:7px 0}
+::-webkit-scrollbar-thumb{background:var(--off);border-radius:4px}
+::-webkit-scrollbar-button{display:none}
+::-webkit-resizer,::-webkit-scrollbar-corner{background:transparent}
+body{margin:0;font:14px/1.45 "Segoe UI",-apple-system,Arial,sans-serif;color:var(--fg);user-select:none;cursor:default}
+main{width:430px;padding:14px;display:flex;flex-direction:column;gap:9px}
+.cols,.col{display:flex;flex-direction:column;gap:9px;min-width:0}
+main.wide{width:860px}
+main.wide .cols{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+.row{display:flex;align-items:center;gap:8px}
+.grow{flex:1}
+.brand{font-size:19px;font-weight:700}.brand b{color:var(--accent)}
+:root[data-theme=glas] .brand b{color:var(--accent-text)}
+.logo{width:28px;height:28px;stroke:var(--accent)}.logo rect{fill:var(--accent)}
+:root[data-theme=glas] .logo{stroke:var(--accent-text)}:root[data-theme=glas] .logo rect{fill:var(--accent-text)}
+.pill{margin-left:auto;font-size:13px;color:var(--accent-text);border:1px solid var(--line);background:var(--card);border-radius:11px;padding:4px 10px}
+.pill.rec{color:var(--on-accent);background:var(--accent);border-color:transparent;font-weight:700}
+.card[hidden]{display:none}
+#rechteListe .row{padding:6px 8px;align-items:center}
+#rechteListe .row:nth-child(odd){background:var(--stripe-a);border-radius:7px}
+#rechteListe .row:nth-child(even){background:var(--stripe-b);border-radius:7px}
+#rechteListe .ok{color:#57b93c}#rechteListe .fehlt{color:#ff7b72}
+:root[data-theme=hell] #rechteListe .fehlt{color:#b3261e}
+.card{padding:10px 12px;border-radius:11px;background:var(--card);border:1px solid var(--line);display:flex;flex-direction:column;gap:7px}
+.muted{color:var(--muted);font-size:13px}.val{color:var(--fg)}.hint{color:var(--hint);font-size:12px;margin:0}
+.spread{justify-content:space-between}
+button,select,input{font:inherit;color:var(--fg);cursor:pointer;transition:background-color .2s,border-color .2s,color .2s,transform .12s}
+button:active:not(:disabled){transform:scale(.97)}
+.pill{transition:background-color .25s,color .25s}
+select{background:var(--fill);border:1px solid var(--line);border-radius:8px;padding:5px 9px}
+select{min-width:0;max-width:250px}select option{background:var(--menu)}
+#tasten .taste{padding:6px 8px;border-radius:7px}#tasten .taste:nth-child(odd){background:var(--stripe-a)}#tasten .taste:nth-child(even){background:var(--stripe-b)}
+#tasten button,#tasten>div>button{background:var(--fill);border:1px solid var(--line);border-radius:8px;padding:4px 12px;min-width:44px}
+#hk,#hkMail,#hkFix,#hkCancel{min-width:190px;background:var(--fill);border:1px solid var(--line);border-radius:8px;padding:5px 9px}#hk.listen,#hkMail.listen,#hkFix.listen,#hkCancel.listen{border-color:var(--accent);color:var(--accent-text)}
+.seg{display:flex;gap:4px}
+.seg button{flex:1;border:1px solid transparent;background:var(--well);color:var(--hint);padding:6px;border-radius:7px;font-size:13px}
+.seg button.on{background:var(--accent-soft);color:var(--accent-text);border-color:var(--accent-line)}
+.ghost{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;padding:6px 10px;font-size:13px}
+.ghost:hover{background:var(--fill)}.ghost:disabled{opacity:.45;cursor:default}
+canvas{width:100%;height:44px;border-radius:8px;background:var(--well);display:block}
+#words{height:94px;overflow:auto;border:1px solid var(--line);background:var(--well);border-radius:8px;padding:9px;font-size:16px;line-height:24px;user-select:text;cursor:text}
+#words.dim{color:var(--hint)}
+#words span{display:inline-block;white-space:pre;animation:in .2s cubic-bezier(.2,.8,.2,1) backwards}
+@keyframes in{from{opacity:0;transform:translateY(5px)}}
+.sw{width:34px;height:19px;border-radius:10px;border:0;padding:0;background:var(--off);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:2.5px;left:2.5px;width:14px;height:14px;border-radius:50%;background:#fff2e9;transition:left .28s cubic-bezier(.3,1.4,.5,1)}
+.sw{transition:background-color .25s}
+.sw:disabled{opacity:.35;cursor:default}
+.sw.on{background:var(--accent)}.sw.on::after{left:17.5px}
+#err{background:#6e1e1ee0;border:1px solid #ff6a6a66;border-radius:8px;padding:8px 10px;color:#ffd0c4;font-size:13px}
+#err:empty{display:none}
+#rec{flex:1;background:var(--accent);color:var(--on-accent);border:0;border-radius:9px;padding:9px 12px;font-weight:700}
+#rec:hover{background:var(--accent-hi)}#rec:disabled{opacity:.45;cursor:default}
+.dot{width:22px;height:22px;border-radius:50%;border:2px solid transparent;padding:0;flex:none}
+.dot.on{border-color:var(--fg);box-shadow:0 0 0 2px var(--accent)}
+#past{display:flex;flex-direction:column;gap:4px;max-height:132px;overflow:auto}
+#past button{text-align:left;background:var(--well);border:1px solid transparent;border-radius:8px;padding:5px 9px;font-size:13px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#past button:hover{border-color:var(--accent-line)}
+#past[style*="height"]{max-height:none}
+#past:empty::after{content:"Noch keine Diktate.";color:var(--hint);font-size:13px}
+/* Abwechselnd dunkle und hellere Zeilen, in jedem Theme aus Schrift- und Grundfarbe gemischt. */
+.list{gap:0}
+.list>.row{padding:6px 8px;border-radius:7px;background:var(--stripe-a)}
+.list>.row:nth-child(even){background:var(--stripe-b)}
+#past button:nth-child(odd){background:var(--stripe-a)}
+#past button:nth-child(even){background:var(--stripe-b)}
+:root{--staerke:45%;--z1:#1f1f20;--z2:#2a2a2d;
+  --stripe-a:color-mix(in srgb,var(--z1) var(--staerke),transparent);--stripe-b:color-mix(in srgb,var(--z2) var(--staerke),transparent)}
+:root[data-theme=hell]{--z1:#e6e2de;--z2:#d6d1cc}
+input[type=range]{accent-color:var(--accent);width:150px}
+:root:not([data-theme=glas]) .glassonly{display:none}
+.num{min-width:52px;text-align:right}
+#stage{height:66px;border-radius:9px;background:var(--well);padding:6px;cursor:pointer}
+#mini{height:100%;border-radius:12px;background:var(--overlay);color:var(--overlay-text);border:1.5px solid var(--accent);padding:5px 12px;display:flex;flex-direction:column;font-size:12px;opacity:0;transform:translateY(-8px) scale(.97)}
+#mini span{color:var(--accent-text)}
+#mini.on{opacity:1;transform:none}
+/* Abgebrochene Durchgänge: roter Balken und Wort davor, sonst an ihrer Stelle in der Reihe. */
+#past button.off{box-shadow:inset 3px 0 0 #ff5b5b;background-image:linear-gradient(90deg,#ff5b5b26,#ff5b5b0d)}
+#past button.off b{color:#ff7b72;margin-right:8px;font-weight:600}
+:root[data-theme=hell] #past button.off b{color:#b3261e}
+#own,#fixRules{width:100%;resize:vertical;font:inherit;color:var(--fg);background:var(--well);border:1px solid var(--line);border-radius:8px;padding:7px 9px;user-select:text;cursor:text}
+#accent{width:30px;height:24px;border:1px solid var(--line);border-radius:6px;background:none;padding:1px;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <div class="row"><svg class="logo" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8 21.5h8"/></svg><span class="brand">yumosh <b>Talk</b></span><span class="pill" id="pill">Bereit</span></div>
+
+  <div class="cols"><div class="col">
+  <div class="card list" id="rechte" hidden>
+    <div class="row"><span class="muted grow">Freigaben</span><span class="muted" id="rechteStand"></span></div>
+    <div id="rechteListe"></div>
+    <div class="row" id="neustartZeile" hidden><span class="hint grow">Schon erlaubt, aber hier fehlt es noch?</span><button class="ghost" id="neustart">Neu starten</button></div>
+  </div>
+
+  <div class="card">
+    <div class="row spread"><span class="muted">Aufnahme-Taste</span><button id="hk">…</button></div>
+    <div class="row spread"><span class="muted">Als Mail formulieren</span><button id="hkMail">…</button></div>
+    <div class="row spread"><span class="muted">Mit Korrektur diktieren</span><button id="hkFix">…</button></div>
+    <div class="row spread"><span class="muted">Abbrechen (2× drücken)</span><button id="hkCancel">…</button></div>
+    <div class="row spread"><span class="muted">Auslöser gedrückt halten bricht ab</span><button class="sw" data-s="holdCancel"></button></div>
+    <div class="seg"><button data-mode="toggle">Ein / Aus</button><button data-mode="hold">Gedrückt halten</button></div>
+    <p class="hint">Klicke auf die Taste und drücke dann die gewünschte Taste oder Kombination. Esc beendet das Belegen (bei „Abbrechen“ wird Esc die Taste), Entf entfernt Mail-, Korrektur- und Abbrechen-Taste. Die Mail-Taste formuliert das Diktat mit dem lokalen Ollama aus.</p>
+  </div>
+
+  <div class="card">
+    <div class="row"><span class="muted">Mikrofon</span><select id="mic" class="grow"></select></div>
+    <div class="row"><span class="hint grow" id="detHint">Pegel unten zeigt das gewählte Mikrofon.</span><button class="ghost" id="detect">Mikrofon automatisch suchen</button></div>
+    <canvas id="wave"></canvas>
+    <div class="row spread"><span class="muted">Sprache</span><select id="lang"><option value="de">Deutsch</option><option value="tr">Türkisch</option><option value="en">Englisch</option><option value="auto">Automatisch</option></select></div>
+    <div class="row"><span class="muted grow">Modell</span><span class="muted" id="engine">Wird geladen …</span><select id="model"></select></div>
+    <div class="row spread"><span class="muted">Schnelle Live-Vorschau (bei großem Modell)</span><button class="sw" data-s="quickPreview"></button></div>
+    <p class="hint">Ein kleines Modell zeigt den Text beim Sprechen, eingefügt wird der vom gewählten Modell. Kostet rund 1 GB Grafikspeicher, einmalig 574 MB Download.</p>
+  </div>
+
+  <div class="card list">
+    <div class="row"><span class="val grow">Ergebnis bleibt stehen</span><input type="range" id="linger" min="0" max="5000" step="100"><span class="muted num" id="lingerValue"></span></div>
+    <div class="row"><span class="val grow">Ausblenden dauert</span><input type="range" id="fade" min="0" max="1000" step="20"><span class="muted num" id="fadeValue"></span></div>
+    <div id="stage" title="Klick spielt die Vorschau noch einmal ab"><div id="mini"><span>● Eingefügt</span><b>So verschwindet die Anzeige.</b></div></div>
+    <p class="hint" id="total"></p>
+  </div>
+
+  <div class="card">
+    <span class="muted">Theme</span>
+    <div class="seg"><button data-theme-id="dunkel">Dunkel</button><button data-theme-id="glas">Glas</button><button data-theme-id="schwarz">Schwarz</button><button data-theme-id="hell">Hell</button></div>
+    <div class="row"><span class="muted grow">Akzentfarbe</span><span class="row" id="dots"></span><input type="color" id="accent" title="Eigene Farbe"><button class="ghost" id="dice" title="Zufallsfarbe">🎲</button></div>
+    <div class="row"><span class="muted grow">Zeilenstreifen</span><input type="range" id="stripes" min="0" max="100" step="5"><span class="muted" id="stripesValue">45 %</span></div>
+    <div class="row glassonly"><span class="muted grow">Milchigkeit</span><input type="range" id="frost" min="0" max="100" step="5"><span class="muted" id="frostValue">35 %</span></div>
+    <div class="row glassonly"><span class="muted grow">Tönung</span><input type="range" id="tint" min="0" max="100" step="5"><span class="muted" id="tintValue">50 %</span></div>
+  </div>
+
+  </div><div class="col">
+  <div class="card">
+    <div class="row spread"><span class="muted">Transkript</span><button class="ghost" id="copyText">Kopieren</button></div>
+    <div id="words" class="dim">Noch nichts aufgenommen.</div>
+  </div>
+
+  <div class="card">
+    <div class="row"><span class="muted grow">Verlauf</span><button class="ghost" id="reset">Verlauf zurücksetzen</button><button class="sw" data-s="history" title="Diktate lokal speichern"></button></div>
+    <div id="past"></div>
+    <p class="hint">Klick kopiert. Gespeichert wird nur auf diesem Rechner; Zurücksetzen archiviert, Strg+Z holt zurück.</p>
+  </div>
+
+  <div class="card list">
+    <div class="row spread"><span class="val">In Zwischenablage kopieren</span><button class="sw" data-s="copy"></button></div>
+    <div class="row spread"><span class="val">In aktives Textfeld einfügen</span><button class="sw" data-s="insert"></button></div>
+    <div class="row spread"><span class="val">Beim Anmelden starten</span><button class="sw" data-s="autostart"></button></div>
+    <div class="row"><span class="val grow">UI-Größe</span><button class="ghost" id="minus">−</button><button class="ghost" id="scale">100 %</button><button class="ghost" id="plus">+</button></div>
+  </div>
+
+  <div class="card">
+    <div class="row spread"><span class="muted">Versprecher bei jedem Diktat korrigieren</span><button class="sw" data-s="fix"></button></div>
+    <textarea id="fixRules" rows="2" spellcheck="false" placeholder="Eigene Regeln, z. B.: Bei „streich den letzten Satz“ den Satz davor entfernen."></textarea>
+    <p class="hint">Aus „am Montag, nein, am Dienstag“ wird „am Dienstag“. Ausgeschaltet gilt das nur für die Korrektur-Taste. Rechnet lokal mit Ollama (qwen3:8b, etwa 6 GB Grafikspeicher) und fügt nie neue Wörter hinzu; das Gesagte bleibt im Verlauf.</p>
+  </div>
+
+  <div class="card list">
+    <div class="row spread"><span class="val">Füllwörter streichen (äh, ähm)</span><button class="sw" data-s="fillers"></button></div>
+    <div class="row spread"><span class="val">Satzanfänge großschreiben</span><button class="sw" data-s="capitals"></button></div>
+    <div class="row spread"><span class="val">Leerzeichen nach Satzzeichen</span><button class="sw" data-s="punctSpace"></button></div>
+    <div class="row spread"><span class="val">Nach dem Einfügen ein Leerzeichen anhängen</span><button class="sw" data-s="endSpace"></button></div>
+    <span class="muted">Eigene Wörter und Textbausteine</span>
+    <textarea id="own" rows="3" spellcheck="false" placeholder="DaVinci&#10;yu mosh = yumosh"></textarea>
+    <p class="hint">Eine Zeile je Wort. „gehört = richtig“ ersetzt, ein Wort allein setzt die Schreibweise. „info at example punkt de“ wird von selbst zur Adresse. Textbaustein: „meine signatur = Viele Grüße\nAlex“ (\n ist ein Zeilenumbruch).</p>
+  </div>
+
+  <div class="card">
+    <div class="row"><span class="muted grow">Warnung ohne Mikrofonsignal</span><button class="ghost" id="warnTest">Vorführen</button></div>
+    <div class="seg"><button data-warn="aus">Aus</button><button data-warn="haupt">Hauptmonitor</button><button data-warn="alle">Alle</button><button data-warn="auswahl">Auswahl</button></div>
+    <div id="screens" class="list"></div>
+    <p class="hint">Kommt in den ersten 3 Sekunden nichts an oder fällt das Signal aus, blinkt der Bildschirm kurz rot und das Mikrofon wird neu geöffnet.</p>
+  </div>
+
+  <div class="card">
+    <div class="row"><span class="muted grow" id="upState">Version</span><button class="ghost" id="upCheck">Jetzt prüfen</button></div>
+    <div class="row spread" id="upAuto"><span class="val">Automatisch aktualisieren</span><button class="sw" data-s="autoUpdate"></button></div>
+    <div class="row"><button id="upGo" hidden>Jetzt installieren</button><button class="ghost" id="upBack" hidden></button></div>
+    <p class="hint" id="upLast"></p>
+  </div>
+
+  <div class="card">
+    <div class="row"><span class="muted grow">Tasten im Fenster</span><button class="ghost" id="hoehenWerk">Kästen ab Werk</button></div>
+    <div id="tasten" class="list"></div>
+  </div>
+
+  </div></div>
+
+  <div id="err"></div>
+  <div class="row"><button id="rec">Aufnahme starten</button><button class="ghost" id="quit">Beenden</button></div>
+  <p class="hint">Fenster schließen minimiert in den Tray · Overlay bleibt oben mittig.</p>
+</main>
+<script src="words.js"></script>
+<script src="theme.js"></script>
+<script src="bedienung.js"></script>
+<script>
+const {invoke}=window.__TAURI__.core,{listen}=window.__TAURI__.event;
+const $=id=>document.getElementById(id);
+const MAC=navigator.platform.startsWith('Mac');
+let cfg=null,capturing=false,engineErr='',ownErr='',text='',entries=0;
+async function showPast(){
+  const list=await invoke('history');
+  $('past').replaceChildren(...list.map(({text,cancelled})=>{
+    const b=document.createElement('button');b.textContent=text;b.title=text;
+    if(cancelled){const mark=document.createElement('b');mark.textContent='Abgebrochen';b.prepend(mark);b.classList.add('off')}
+    b.onclick=()=>invoke('copy_text',{text}).catch(e=>err(String(e)));return b;
+  }));
+}
+// Zurücksetzen und sein Gegenstück: jeder Schritt liefert den, der ihn aufhebt.
+async function resetHistory(){
+  const d=new Date(),n=v=>String(v).padStart(2,'0');
+  const stamp=d.getFullYear()+n(d.getMonth()+1)+n(d.getDate())+'-'+n(d.getHours())+n(d.getMinutes())+n(d.getSeconds());
+  const name=await invoke('history_reset',{stamp});await showPast();
+  return async()=>{await invoke('history_restore',{name});await showPast();return resetHistory};
+}
+$('reset').onclick=async()=>{try{undo.push(await resetHistory());redo.length=0;err('')}catch(e){err(String(e))}};
+
+const err=m=>{ownErr=m||'';showErr()};
+const showErr=()=>setText($('err'),ownErr||engineErr);
+const undo=[],redo=[],SLIDERS=['stripes','frost','tint','linger','fade'];
+let cfgSeen='';
+async function save(patch,from=undo){
+  const before=Object.fromEntries(Object.keys(patch).map(k=>[k,cfg[k]]));
+  if(Object.keys(patch).every(k=>before[k]===patch[k]))return renderCfg();
+  const next={...cfg,...patch};
+  try{
+    await invoke('save_settings',{cfg:next});cfg=next;err('');
+    from.push(before);if(from===undo&&!save.again)redo.length=0;
+  }catch(e){err(String(e))}
+  renderCfg();
+}
+async function step(back){
+  const patch=(back?undo:redo).pop();if(!patch)return;
+  if(typeof patch==='function'){
+    try{(back?redo:undo).push(await patch());err('')}catch(e){err(String(e))}
+    return;
+  }
+  save.again=true;
+  if(['own','fixRules'].includes(document.activeElement?.id))document.activeElement.blur();
+  await save(patch,back?redo:undo);
+  save.again=false;
+}
+// W und E (änderbar), dazu Strg+Z, Strg+Y, Strg+Umschalt+Z; im Textfeld bleibt es beim Eingebauten.
+// Solange eine Aufnahme-Taste belegt wird, gehört jeder Druck dorthin.
+const tastenFeld=Bedienung.tasten({
+  strgImFeld:false,
+  aktionen:[{id:'zurueck',name:'Rückgängig',ab:'W',tu:()=>{if(!capturing)step(true)}},{id:'vor',name:'Wiederholen',ab:'E',tu:()=>{if(!capturing)step(false)}}],
+  lies:()=>cfg&&cfg.tasten,
+  schreibe:tasten=>save({tasten}),
+});
+// Höhe von Transkript und Verlauf ziehen; ein Zug ist ein Rückgängig-Schritt.
+let zieht=null;
+const kasten=(k,min)=>Bedienung.hoehe($(k),{fest:true,min,lies:()=>cfg&&(zieht||cfg.hoehen)[k],
+  schreibe:v=>{if(v)zieht[k]=v;else delete zieht[k]},merke:()=>zieht={...cfg.hoehen},verwerfe:()=>zieht=null,
+  fertig:()=>{const hoehen=zieht;zieht=null;save({hoehen})}});
+const kaesten=[kasten('words',48),kasten('past',60)];
+$('hoehenWerk').onclick=()=>save({hoehen:{}});
+const MODELS={'large-v3-turbo':'large-v3-turbo (Schnell)','large-v3-turbo-q5_0':'large-v3-turbo klein (am schnellsten, wenig Grafikspeicher)','large-v3-q5_0':'large-v3 (Präzise)'};
+function fillModels(list){$('model').replaceChildren(...list.map(m=>option(m,MODELS[m]||m)))}
+function renderCfg(){
+  applyTheme(cfg);
+  document.querySelectorAll('[data-theme-id]').forEach(b=>b.classList.toggle('on',b.dataset.themeId===cfg.theme));
+  document.querySelectorAll('.dot').forEach(b=>b.classList.toggle('on',b.dataset.color===cfg.accent));
+  if(document.activeElement!==$('accent'))$('accent').value=cfg.accent;
+  // Lage des Tropfens in den Auswahlleisten (nur im Glas sichtbar).
+  document.querySelectorAll('.seg').forEach(seg=>{
+    const all=[...seg.children],i=all.findIndex(b=>b.classList.contains('on'));
+    if(i<0||seg._i===i)return;
+    if(seg._i!==undefined){seg.classList.remove('flow');void seg.offsetWidth;seg.classList.add('flow')}
+    seg._i=i;seg.style.setProperty('--i',i);seg.style.setProperty('--n',all.length);
+  });
+  if(!capturing){$('hk').textContent=cfg.hotLabel;$('hkMail').textContent=cfg.mailHotLabel||'keine';$('hkFix').textContent=cfg.fixHotLabel||'keine';$('hkCancel').textContent=cfg.cancelHotLabel||'keine'}
+  document.querySelector('[data-s=holdCancel]').disabled=cfg.mode==='hold';
+  document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b.dataset.mode===cfg.mode));
+  document.querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on',!!cfg[b.dataset.s]));
+  for(const [id,key] of [['mic','mic'],['lang','lang'],['model','model']])if(document.activeElement!==$(id))$(id).value=cfg[key];
+  showMic();
+  document.querySelectorAll('[data-warn]').forEach(b=>b.classList.toggle('on',b.dataset.warn===cfg.warn));
+  showScreens();
+  if(document.activeElement!==$('own'))$('own').value=cfg.words;
+  if(document.activeElement!==$('fixRules'))$('fixRules').value=cfg.fixRules;
+  for(const key of SLIDERS){
+    if(document.activeElement===$(key))continue;
+    $(key).value=cfg[key];$(key+'Value').textContent=shownAs(key,cfg[key]);
+  }
+  preview(cfg.linger,cfg.fade);
+  document.documentElement.style.setProperty('--staerke',cfg.stripes+'%');
+  kaesten.forEach(f=>f());$('hoehenWerk').disabled=!Object.keys(cfg.hoehen||{}).length;tastenFeld.zeige($('tasten'));
+  $('scale').textContent=cfg.uiScale+' %';$('minus').disabled=cfg.uiScale<=70;$('plus').disabled=cfg.uiScale>=250;
+}
+
+const cv=$('wave'),cx=cv.getContext('2d');
+let shown=new Array(48).fill(0),target=shown.slice(),active=false;
+let then=0;
+function draw(now=0){
+  const dt=Math.min(64,now-then||16);then=now;
+  const dpr=devicePixelRatio,w=cv.clientWidth,h=cv.clientHeight;
+  if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,w,h);
+  cx.fillStyle=cfg&&cfg.theme==='glas'?'#fff':cfg?cfg.accent:'#ff6a1a';cx.globalAlpha=active?1:.6;
+  const bar=(w-16)/shown.length;
+  shown=shown.map((v,i)=>approach(v,target[i],dt));
+  shown.forEach((v,i)=>{const bh=Math.max(4,v*(h-10));cx.beginPath();cx.roundRect(8+i*bar+1,(h-bh)/2,Math.max(2,bar-2.2),bh,2);cx.fill()});
+  requestAnimationFrame(draw);
+}
+
+function render(s){
+  cfg=s.cfg;active=s.recording;
+  // Die Regler und Felder nur anfassen, wenn sich wirklich etwas geändert hat.
+  const seen=JSON.stringify(cfg);if(seen!==cfgSeen){cfgSeen=seen;renderCfg()}
+  setText($('pill'),s.status);$('pill').classList.toggle('rec',s.recording);
+  setText($('rec'),s.recording?'Aufnahme stoppen':'Aufnahme starten');$('rec').disabled=false;
+  setText($('engine'),s.engine);
+  if(s.engine.startsWith('bereit')&&!$('model').options.length)invoke('models').then(m=>{fillModels(m);$('model').value=s.cfg.model});
+  engineErr=s.error;showErr();
+  text=s.text;
+  if(s.entries!==entries){entries=s.entries;showPast()}
+  const ph=s.recording?'Sprich jetzt … (Live-Transkript erscheint direkt beim Sprechen)':s.processing?'Transkribiere lokal …':'Noch nichts aufgenommen.';
+  showWords($('words'),text,ph);
+  if(s.levels.length){target=s.levels.slice(-48)}
+}
+
+const NAMES={Escape:'Esc',Space:'Leertaste',Enter:'Enter',Tab:'Tab',Backspace:'Rücktaste',Insert:'Einfg',Delete:'Entf',Home:'Pos1',End:'Ende',PageUp:'Bild ↑',PageDown:'Bild ↓',ArrowLeft:'←',ArrowUp:'↑',ArrowRight:'→',ArrowDown:'↓',Pause:'Pause',ScrollLock:'Rollen'};
+function onKey(e){
+  e.preventDefault();e.stopPropagation();
+  if(/^(Control|Shift|Alt|Meta|OS)/.test(e.code))return;
+  if(e.code==='Escape'&&!e.ctrlKey&&!e.shiftKey&&!e.altKey&&capturing!=='hkCancel')return stopCapture();
+  const plain=!e.ctrlKey&&!e.shiftKey&&!e.altKey;
+  if((e.code==='Delete'||MAC&&e.code==='Backspace')&&plain&&capturing!=='hk'){
+    const off=capturing==='hkMail'?{mailHotkey:'',mailHotLabel:''}:capturing==='hkFix'?{fixHotkey:'',fixHotLabel:''}:{cancelHotkey:'',cancelHotLabel:''};
+    return stopCapture(false).then(()=>resumeAndSave(off));
+  }
+  const mods=[e.ctrlKey&&['Control',MAC?'⌃':'Strg'],e.shiftKey&&['Shift',MAC?'⇧':'Umschalt'],e.altKey&&['Alt',MAC?'⌥':'Alt'],e.metaKey&&['Super',MAC?'⌘':'Win/Cmd']].filter(Boolean);
+  const name=NAMES[e.code]||e.code.replace(/^(Key|Digit)/,'').replace(/^Numpad/,'Num ');
+  const hotkey=[...mods.map(m=>m[0]),e.code].join('+'),hotLabel=[...mods.map(m=>m[1]),name].join(' + ');
+  const patch={hk:{hotkey,hotLabel},hkMail:{mailHotkey:hotkey,mailHotLabel:hotLabel},hkFix:{fixHotkey:hotkey,fixHotLabel:hotLabel},hkCancel:{cancelHotkey:hotkey,cancelHotLabel:hotLabel}}[capturing];
+  stopCapture(false).then(()=>resumeAndSave(patch));
+}
+// Erst die bisherigen Tasten wieder anmelden, dann speichern (bleibt alles gleich, wenn die neue belegt ist).
+async function resumeAndSave(patch){await invoke('hotkey_pause',{on:false});await save(patch)}
+async function stopCapture(resume=true){
+  if(!capturing)return;
+  $(capturing).classList.remove('listen');capturing=false;removeEventListener('keydown',onKey,true);
+  if(resume){await invoke('hotkey_pause',{on:false});renderCfg()}
+}
+for(const id of ['hk','hkMail','hkFix','hkCancel'])$(id).onclick=async()=>{
+  if(capturing){const same=capturing===id;await stopCapture();if(same)return}
+  capturing=id;$(id).classList.add('listen');$(id).textContent='Taste drücken …';
+  await invoke('hotkey_pause',{on:true});addEventListener('keydown',onKey,true);
+};
+addEventListener('blur',()=>stopCapture());
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>save({mode:b.dataset.mode}));
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>save({[b.dataset.s]:!cfg[b.dataset.s]}));
+for(const id of ['mic','lang','model'])$(id).onchange=()=>{const v=$(id).value;$(id).blur();save({[id]:v})};
+// Kurz nach dem Tippen speichern, auch wenn das Feld den Fokus behält.
+let typing;
+$('own').oninput=()=>{clearTimeout(typing);typing=setTimeout(()=>save({words:$('own').value}),500)};
+$('own').onchange=()=>{clearTimeout(typing);save({words:$('own').value})};
+$('fixRules').onchange=()=>save({fixRules:$('fixRules').value});
+const seconds=ms=>(ms/1000).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:2})+' s';
+function shownAs(key,v){return key==='linger'?seconds(v):key==='fade'?v+' ms':v+' %'}
+// Vorschau in Echtzeit: erscheinen, stehen bleiben, ausblenden.
+let played='',timer;
+function preview(linger,fade,again){
+  const key=linger+'/'+fade;if(key===played&&!again)return;played=key;
+  const box=$('mini');clearTimeout(timer);
+  // Läuft in Schleife, damit immer etwas zu sehen ist.
+  const run=()=>{
+    box.style.transition='none';box.classList.add('on');void box.offsetWidth;
+    timer=setTimeout(()=>{
+      box.style.transition=`opacity ${fade}ms ease,transform ${fade}ms ease`;box.classList.remove('on');
+      timer=setTimeout(run,fade+900);
+    },linger+400);
+  };
+  run();
+  $('total').textContent='Nach dem Fertigwerden noch '+seconds(linger+fade)+' im Bild. Klick auf die Vorschau wiederholt sie.';
+}
+$('stage').onclick=()=>preview(+$('linger').value,+$('fade').value,true);
+// Beim Ziehen nur zeigen, erst beim Loslassen speichern: ein Zug ist ein Rückgängig-Schritt.
+for(const key of SLIDERS){
+  $(key).oninput=()=>{
+    const v=+$(key).value;$(key+'Value').textContent=shownAs(key,v);
+    if(key==='linger'||key==='fade')preview(+$('linger').value,+$('fade').value);
+    else if(key==='stripes')document.documentElement.style.setProperty('--staerke',v+'%');else applyTheme({...cfg,[key]:v});
+  };
+  $(key).onchange=()=>{const v=+$(key).value;$(key).blur();save({[key]:v})};
+}
+document.querySelectorAll('[data-warn]').forEach(b=>b.onclick=async()=>{
+  if(b.dataset.warn==='auswahl')screens=await invoke('monitors');
+  save({warn:b.dataset.warn});
+});
+$('warnTest').onclick=()=>invoke('warn_test');
+let screens=[],screensSeen='';
+function showScreens(){
+  const key=cfg.warn+JSON.stringify([screens,cfg.warnMonitors]);
+  if(key===screensSeen)return;screensSeen=key;
+  $('screens').replaceChildren(...(cfg.warn!=='auswahl'?[]:screens.map(m=>{
+    const row=document.createElement('div');row.className='row';
+    const name=document.createElement('span');name.className='val grow';name.textContent=m.label;
+    const sw=document.createElement('button');sw.className='sw'+(cfg.warnMonitors.includes(m.name)?' on':'');
+    sw.onclick=()=>save({warnMonitors:cfg.warnMonitors.includes(m.name)?cfg.warnMonitors.filter(n=>n!==m.name):[...cfg.warnMonitors,m.name]});
+    row.append(name,sw);return row;
+  })));
+}
+$('minus').onclick=()=>save({uiScale:Math.max(70,cfg.uiScale-25)});
+$('plus').onclick=()=>save({uiScale:Math.min(250,cfg.uiScale+25)});
+$('scale').onclick=()=>save({uiScale:100});
+document.querySelectorAll('[data-theme-id]').forEach(b=>b.onclick=()=>save({theme:b.dataset.themeId}));
+for(const color of ['#ff6a1a','#ff3d7f','#9b5cff','#2f8cff','#16b8a6','#57b93c']){
+  const b=document.createElement('button');b.className='dot';b.dataset.color=color;b.style.background=color;b.title=color;
+  b.onclick=()=>save({accent:color});$('dots').append(b);
+}
+$('accent').oninput=()=>applyTheme({...cfg,accent:$('accent').value});
+$('accent').onchange=()=>{const accent=$('accent').value;$('accent').blur();save({accent})};
+// Zufallsfarbe: kräftig, nie grau.
+$('dice').onclick=()=>{
+  const h=Math.random()*360,f=n=>{const k=(n+h/30)%12;return Math.round(255*(.56-.4*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};
+  save({accent:'#'+f(0)+f(8)+f(4)});
+};
+// Der Glanz auf den Glasflächen folgt der Maus.
+addEventListener('pointermove',e=>{
+  const card=e.target.closest?.('.card');if(!card)return;
+  const r=card.getBoundingClientRect();
+  card.style.setProperty('--mx',(e.clientX-r.left)/r.width*100+'%');card.style.setProperty('--my',(e.clientY-r.top)/r.height*100+'%');
+});
+// Mac-Freigaben: Stand, Zweck und je ein Knopf. Nach der Rückkehr aus den Einstellungen wird neu geprüft.
+let rechteAlt='',warDort=false;
+async function ladeRechte(){
+  const list=await invoke('rechte'),seen=JSON.stringify(list)+warDort;
+  if(seen===rechteAlt)return;rechteAlt=seen;
+  $('rechte').hidden=!list.length;
+  const fehlt=list.filter(r=>r.stand!=='ok').length;
+  $('rechteStand').textContent=fehlt?fehlt+' fehlt':'alles erteilt';
+  $('neustartZeile').hidden=!(warDort&&fehlt);
+  $('rechteListe').replaceChildren(...list.map(r=>{
+    const el=(tag,props)=>Object.assign(document.createElement(tag),props);
+    const row=el('div',{className:'row'}),text=el('div',{className:'grow'});
+    const name=el('div',{className:'val',textContent:r.name+' '});
+    name.append(el('b',{className:r.stand==='ok'?'ok':'fehlt',textContent:r.stand==='ok'?'✓ erteilt':r.stand==='offen'?'noch nicht gefragt':'fehlt'}));
+    text.append(name,el('div',{className:'hint',textContent:r.wofuer+(r.hinweis?' '+r.hinweis:'')}));
+    const b=el('button',{className:'ghost',textContent:r.stand==='offen'?'Anfragen':'Einstellungen öffnen'});
+    b.onclick=async()=>{try{await invoke('recht_anfordern',{id:r.id});warDort=true;err('')}catch(e){err(String(e))}};
+    row.append(text,b);return row;
+  }));
+}
+$('neustart').onclick=()=>invoke('neustart').catch(e=>err(String(e)));
+addEventListener('focus',()=>ladeRechte());
+ladeRechte();setInterval(()=>{if(!document.hidden)ladeRechte()},1500);
+$('rec').onclick=()=>invoke('toggle_recording');
+$('quit').onclick=()=>invoke('quit');
+function showUpdate(u){
+  setText($('upState'),u.available?`Update verfügbar: ${u.available} (du hast ${u.version})`:`Version ${u.version}${u.checked&&!u.error?', aktuell':''}`);
+  $('upGo').hidden=!u.available||!u.installs;$('upAuto').hidden=!u.installs;
+  $('upBack').hidden=!u.previous;$('upBack').textContent=`Zurück auf ${u.previous}`;$('upBack').dataset.v=u.previous||'';
+  const l=u.last,parts=[];
+  if(l)parts.push(`Zuletzt aktualisiert: ${l[0]} auf ${l[1]}, ${new Date(l[2]*1000).toLocaleDateString('de-DE')}.`);
+  if(u.available&&u.blocked.includes(u.available))parts.push(`${u.available} wird nicht von allein eingespielt.`);
+  if(u.error)parts.push(u.error+'.');
+  if(u.installs)parts.push('Neue Fassungen werden still eingespielt, wenn kein Diktat läuft und dieses Fenster zu ist.');
+  setText($('upLast'),parts.join(' '));
+}
+const upAsk=(cmd)=>invoke(cmd).then(u=>u&&showUpdate(u)).catch(e=>err(String(e)));
+$('upCheck').onclick=()=>upAsk('update_check');
+$('upGo').onclick=()=>upAsk('update_install');
+$('upBack').onclick=()=>upAsk('update_rollback');
+upAsk('update_status');setInterval(()=>upAsk('update_status'),5000);
+$('copyText').onclick=()=>{if(text)invoke('copy_text',{text}).catch(e=>err(String(e)))};
+$('detect').onclick=async()=>{
+  $('detect').disabled=true;$('detHint').textContent='Sprich jetzt laut …';
+  try{$('detHint').textContent='Gefunden: '+await invoke('autodetect');err('')}catch(e){$('detHint').textContent='Nichts gefunden';err(String(e))}
+  $('detect').disabled=false;
+};
+
+const option=(value,label)=>new Option(label,value);
+// Treiber benennen Geräte gern um: wie die Aufnahme auch den Namen nehmen, der den alten enthält.
+function showMic(){
+  const list=$('mic');
+  if(!cfg||!cfg.mic||list.selectedIndex>=0&&list.value===cfg.mic)return;
+  const near=[...list.options].find(o=>o.value.includes(cfg.mic));
+  if(near)list.value=near.value;
+}
+// Mac: dieselben Hinweise mit den dortigen Tasten und Orten.
+if(MAC){
+  const words=[['Entf entfernt','die Löschtaste entfernt'],['Strg+Z','⌘Z'],['in den Tray','in die Menüleiste']];
+  for(const p of document.querySelectorAll('.hint'))for(const [a,b] of words)if(p.textContent.includes(a))p.textContent=p.textContent.replace(a,b);
+}
+(async()=>{
+  const [devs,models]=await Promise.all([invoke('devices'),invoke('models')]);
+  $('mic').replaceChildren(option('','Standardmikrofon'),...devs.map(d=>option(d,d)));
+  fillModels(models);
+  screens=await invoke('monitors');
+  render(await invoke('get_state'));
+  showPast();
+  await listen('state',e=>render(e.payload));
+  // Passt eine Spalte nicht auf den Bildschirm, werden es zwei.
+  const main=document.querySelector('main');
+  let last='';
+  async function layout(){
+    // Offene Auswahlliste nicht stören.
+    if(document.activeElement&&document.activeElement.tagName==='SELECT')return;
+    const room=await invoke('room');
+    // Höhe als eine Spalte ausrechnen, statt das Layout zum Messen umzuschalten.
+    const cols=main.querySelector('.cols'),[a,b]=cols.children;
+    const single=main.classList.contains('wide')?main.offsetHeight-cols.offsetHeight+a.offsetHeight+b.offsetHeight+9:main.offsetHeight;
+    main.classList.toggle('wide',single>room);
+    const size={width:main.offsetWidth,height:main.offsetHeight},key=[size.width,size.height,cfg.uiScale].join();
+    if(key!==last){last=key;await invoke('fit',size)}
+  }
+  setInterval(layout,150);
+  layout();draw();
+})();
+</script>
+</body>
+</html>

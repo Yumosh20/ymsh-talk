@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<script>addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&(e.key||"").toLowerCase()==="s")e.preventDefault()},true)</script>
+<link rel="stylesheet" href="theme.css">
+<style>
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:transparent;overflow:hidden;font-family:"Segoe UI",-apple-system,Arial,sans-serif;cursor:default;user-select:none}
+/* Rundum Abstand zum Fensterrand, damit Ecken und Linien vollständig gezeichnet werden. */
+#box{position:relative;left:6px;top:4px;width:calc(100vw - 12px);height:calc(100vh - 8px);overflow:hidden;border-radius:18px;background:var(--overlay);border:1.5px solid var(--overlay-line);
+  opacity:0;transform:translateY(-12px) scale(.97);transition:opacity var(--fade,.3s) ease,transform var(--fade,.3s) ease,border-color .25s}
+#box.on{opacity:1;transform:none;transition:opacity .3s ease,transform .38s cubic-bezier(.2,.9,.25,1.1),border-color .25s}
+#box.rec{border-color:var(--accent)}
+/* Abbruch: das Feld blinkt rot, egal welche Akzentfarbe, und blendet dann aus. */
+#flash{position:absolute;inset:0;border-radius:inherit;background:#e0242c;opacity:0;pointer-events:none}
+#box.abort{border-color:#ff5a5f!important}
+#box.abort #flash{animation:abort .8s ease-out forwards}
+@keyframes abort{0%{opacity:0}12%{opacity:.95}40%{opacity:.35}62%{opacity:.95}100%{opacity:.8}}
+#box.abort #status,#box.abort #hint,#box.abort #text{color:#fff}
+#box.abort #dot{background:#fff!important}#box.abort #wave{opacity:0}
+/* Glas: Das Fenster selbst ist die Scheibe, deshalb ohne Verschieben. */
+#lens,#tint{display:none}
+:root[data-theme=glas] #box{left:0;top:0;width:100vw;height:100vh;border-radius:38px;border:0;overflow:hidden;background:none;transform:scale(.86,.8);transform-origin:50% 40%;transition:opacity var(--fade,.3s) ease,transform var(--fade,.3s) ease;
+  }
+/* Die Linse: eine Fläche mit dem Bild dahinter, zum Rand hin weich gebrochen (einmal beim Einblenden berechnet). */
+:root[data-theme=glas] #lens{display:block;position:absolute;inset:0;width:100%;height:100%;filter:blur(calc(6px * var(--milk,1))) saturate(1.7) brightness(1.05);transform:scale(1.05)}
+:root[data-theme=glas] #tint{display:block;position:absolute;inset:0;border-radius:inherit;background:var(--overlay);
+  box-shadow:inset 0 1px 1px #ffffffe6,inset 0 -1px 2px #ffffff99,inset 0 0 22px color-mix(in srgb,#fff calc(20% * var(--milk,1)),transparent),inset 0 0 0 1.5px #ffffff73}
+:root[data-theme=glas] #box.on{transform:none;transition:opacity .22s ease,transform .6s var(--spring)}
+/* Luft zum Fensterrand: Die Feder schießt über und würde sonst seitlich abgeschnitten. */
+:root[data-theme=glas] #box.lupe{left:8px;top:3px;width:calc(100vw - 16px);height:calc(100vh - 6px)}
+:root[data-theme=glas] #dot{left:32px}:root[data-theme=glas] #status{left:50px}:root[data-theme=glas] #hint{right:32px}
+:root[data-theme=glas] #text{left:32px;right:32px}
+#wave{position:absolute;inset:0;width:100%;height:100%}
+#dot{position:absolute;left:20px;top:20px;width:10px;height:10px;border-radius:50%;background:var(--off);transition:background-color .25s}
+.rec #dot{background:var(--accent);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.5;transform:scale(.82)}}
+#status,#hint{position:absolute;top:15px;font-size:13px;white-space:nowrap}
+#status{left:38px;color:var(--accent-text)}
+#hint{right:20px;color:var(--hint)}
+#text{position:absolute;left:20px;right:20px;top:46px;height:48px;overflow:hidden;font-size:19px;font-weight:500;line-height:24px;color:var(--overlay-text)}
+#text.dim{color:var(--hint)}
+#text.error{color:#ffa078;font-size:13px;line-height:20px}
+#text span{display:inline-block;white-space:pre;animation:in .2s cubic-bezier(.2,.8,.2,1) backwards}
+#holdbar{position:absolute;left:20px;right:20px;bottom:7px;height:4px;border-radius:2px;background:var(--off);opacity:0;transition:opacity .15s}
+#holdbar i{display:block;height:100%;width:0;border-radius:2px;background:var(--accent)}
+:root[data-theme=glas] #holdbar{left:32px;right:32px;bottom:11px;background:#ffffff40}:root[data-theme=glas] #holdbar i{background:#fff}
+#holdbar.on{opacity:1}
+@keyframes in{from{opacity:0;transform:translateY(7px)}}
+</style>
+</head>
+<body>
+<div id="box">
+  <canvas id="lens"></canvas><div id="tint"></div><div id="flash"></div>
+  <canvas id="wave"></canvas>
+  <div id="dot"></div><div id="status"></div><div id="hint"></div>
+  <div id="text"></div>
+  <div id="holdbar"><i></i></div>
+</div>
+<script src="words.js"></script>
+<script src="theme.js"></script>
+<script src="lens.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const cv=$('wave'),cx=cv.getContext('2d');
+let levels=[],shown=[],recording=false,then=0,bars_on='#ff6a1a';
+// Mittige Wellenform mit weichem Ausblenden nach beiden Seiten.
+function wave(levels,rec){
+  const w=cv.clientWidth||620,h0=cv.clientHeight||118,width=Math.round(w*devicePixelRatio);
+  if(cv.width!==width){cv.width=width;cv.height=Math.round(h0*devicePixelRatio)}
+  cx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+  cx.clearRect(0,0,w,h0);
+  const mid=25,step=6;
+  const left=$('status').offsetLeft+$('status').offsetWidth+14,right=$('hint').offsetLeft-14;
+  const half=Math.min(w/2-left,right-w/2);
+  const bars=Math.min(levels.length,Math.floor((2*half+3)/step));
+  if(bars<8)return;
+  const x0=(w-(bars*step-3))/2;
+  for(let i=0;i<bars;i++){
+    const u=(i+.5)/bars,t=Math.min(1,Math.min(u,1-u)/.28),s=t*t*(3-2*t);
+    const v=levels[levels.length-bars+i]*(rec?1:.35);
+    const h=2+26*v*(.3+.7*s);
+    cx.globalAlpha=.06+.94*s;cx.fillStyle=rec?bars_on:'#8a827c';
+    cx.fillRect(x0+i*step,mid-h/2,3,h);
+  }
+}
+let seen=null;
+function frame(now){
+  // Bildabstände während der Aufnahme zählen; danach geht eine Zeile ins Protokoll.
+  if(recording){
+    if(!seen)seen={count:0,slow:0,worst:0};
+    else{const gap=now-then;seen.count++;if(gap>50)seen.slow++;seen.worst=Math.max(seen.worst,gap)}
+  }else if(seen){window.__TAURI__.core.invoke('frames',seen);seen=null}
+  const dt=Math.min(64,now-then||16);then=now;
+  shown=levels.map((v,i)=>approach(shown[i]||0,v,dt));
+  wave(shown,recording);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+// Das verkleinerte Bild hinter dem Overlay (nur Glas unter Windows).
+window.__TAURI__.event.listen('glass',({payload})=>{
+  $('box').classList.add('lupe');
+  const cv=$('lens');cv.width=414;cv.height=80;
+  cv.getContext('2d').putImageData(new ImageData(refract(payload,414,80,25,20,15),414,80),0,0);
+});
+window.__TAURI__.event.listen('state',({payload:s})=>{
+  document.documentElement.style.setProperty('--fade',(s.cancelled?Math.max(s.cfg.fade,350):s.cfg.fade)+'ms');
+  applyTheme(s.cfg);bars_on=s.cfg.theme==='glas'?'#fff':s.cfg.accent;
+  $('box').classList.toggle('on',s.overlay);
+  $('box').classList.toggle('rec',s.recording);
+  $('box').classList.toggle('abort',!!s.cancelled);
+  setText($('status'),s.status);
+  const abort=s.cfg.cancelHotkey?'2× '+s.cfg.cancelHotLabel+' = Abbruch':'';
+  const stop=s.cfg.mode==='hold'?'Taste loslassen = Stopp':s.cfg.hotLabel+' = Stopp';
+  setText($('hint'),s.recording?[stop,abort].filter(Boolean).join(' · '):s.processing?abort:s.cfg.hotLabel);
+  $('holdbar').classList.toggle('on',s.hold!=null);
+  $('holdbar').firstElementChild.style.width=(s.hold||0)*100+'%';
+  const el=$('text');
+  el.classList.toggle('error',!!s.error);
+  el.classList.toggle('error',!!s.error||(!!s.noSignal&&!s.text));
+  if(s.error){el._words=[];el.textContent=s.error}
+  else if(s.noSignal&&!s.text){el._words=[];setText(el,'Kein Mikrofonsignal. Es wird nichts aufgenommen: Mikrofon, Stummschalter und Kabel prüfen.')}
+  else showWords(el,s.text,s.recording?'Sprich jetzt …':s.processing?'Transkribiere lokal …':'');
+  levels=s.levels;recording=s.recording;
+});
+</script>
+</body>
+</html>

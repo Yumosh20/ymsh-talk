@@ -1,0 +1,39 @@
+[package]
+name = "yumosh-talk"
+version = "2.25.0"
+edition = "2021"
+
+[[bin]]
+name = "yumoshTalk"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "image-png", "image-ico", "macos-private-api"] }
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-autostart = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+cpal = "0.17"
+arboard = "3"
+enigo = "0.6"
+dirs = "6"
+sha2 = "0.11"
+
+[target.'cfg(windows)'.dependencies]
+whisper-rs = { version = "0.16", features = ["vulkan"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+whisper-rs = { version = "0.16", features = ["metal"] }
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 4
+panic = "unwind"
+
+[patch.crates-io]
+whisper-rs-sys = { path = "vendor/whisper-rs-sys" }
