@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.26.0 · 01.01.2027
+
+- Liegt die Maus 1 Sekunde auf der Aufnahme-Anzeige, blinkt ihr Rahmen und sie wird durchsichtig, nur die Pegelkurve bleibt schwach sichtbar; Maus weg, wieder normal. Die Aufnahme läuft weiter
+- Die Zeile mit der Tastenbelegung auf der Anzeige lässt sich ausschalten
+- Die Pegelkurve hat auch bei langen Tastennamen Platz, sobald die Zeile unsichtbar ist
+
 ## 2.25.0 · 31.12.2026
 
 - ymshTalk aktualisiert sich still selbst, wenn kein Diktat läuft und das Fenster zu ist; abschaltbar in den Einstellungen

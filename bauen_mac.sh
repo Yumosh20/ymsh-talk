@@ -34,7 +34,35 @@ for pair in CFBundleName:ymshTalk CFBundleDisplayName:ymshTalk CFBundleIdentifie
   plutil -insert "${pair%%:*}" -string "${pair#*:}" "$plist"
 done
 plutil -insert NSHighResolutionCapable -bool true "$plist"
-codesign --force --sign - "$app"
+# Immer dieselbe Signatur: bei „ohne Signatur“ (ad hoc) hält macOS jeden Neubau für ein neues Programm
+# und Mikrofon und Bedienungshilfen verfallen. Das Zertifikat entsteht einmal und bleibt auf diesem Mac.
+keys="$HOME/Library/Keychains/ymsh-signatur.keychain-db"
+pass="$HOME/.config/ymsh-signatur/passwort"
+name="ymsh lokale Signatur"
+if [ ! -f "$keys" ]; then
+  umask_alt=$(umask); umask 077
+  mkdir -p "${pass%/*}"
+  [ -s "$pass" ] || /usr/bin/openssl rand -hex 24 >"$pass"
+  tmp="$stage/zertifikat"; mkdir "$tmp"
+  printf '[req]\ndistinguished_name=dn\nx509_extensions=ext\nprompt=no\n[dn]\nCN=%s\n[ext]\nbasicConstraints=critical,CA:false\nkeyUsage=critical,digitalSignature\nextendedKeyUsage=critical,codeSigning\n' "$name" >"$tmp/req.cnf"
+  /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 7300 -config "$tmp/req.cnf" -keyout "$tmp/key.pem" -out "$tmp/cert.pem" 2>/dev/null
+  /usr/bin/openssl pkcs12 -export -inkey "$tmp/key.pem" -in "$tmp/cert.pem" -out "$tmp/id.p12" -passout "pass:$(cat "$pass")"
+  security create-keychain -p "$(cat "$pass")" "$keys"
+  security set-keychain-settings "$keys"
+  security import "$tmp/id.p12" -k "$keys" -P "$(cat "$pass")" -T /usr/bin/codesign >/dev/null
+  security set-key-partition-list -S apple-tool:,apple: -s -k "$(cat "$pass")" "$keys" >/dev/null
+  # Der private Schlüssel liegt jetzt nur noch im Schlüsselbund.
+  rm "$tmp/key.pem" "$tmp/id.p12"
+  umask "$umask_alt"
+fi
+# codesign findet die Identität nur, wenn der Schlüsselbund in der Suchliste steht.
+if ! security list-keychains -d user | grep -qF "$keys"; then
+  liste=()
+  while IFS= read -r k; do liste+=("$k"); done < <(security list-keychains -d user | sed 's/^ *"//; s/"$//')
+  security list-keychains -d user -s "${liste[@]}" "$keys"
+fi
+security unlock-keychain -p "$(cat "$pass")" "$keys"
+codesign --force --sign "$name" --keychain "$keys" "$app"
 
 # Eine vorhandene Fassung wird beiseitegelegt, nicht gelöscht.
 mkdir -p "$HOME/Applications"

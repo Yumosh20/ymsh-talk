@@ -69,6 +69,11 @@ mod mac {
     }
 }
 
+/// Fehlt etwas? Dann zeigt sich das Fenster auch beim stillen Start.
+pub fn etwas_fehlt() -> bool {
+    liste().iter().any(|r| r["stand"] != "ok")
+}
+
 /// Darf das Mikrofon ohne Nachfrage geöffnet werden?
 pub fn mikrofon_erlaubt() -> bool {
     #[cfg(target_os = "macos")]
@@ -98,7 +103,7 @@ pub fn liste() -> Vec<Value> {
                 "Bedienungshilfen",
                 "Den Text direkt ins aktive Textfeld einfügen (⌘V). Ohne sie landet er nur in der Zwischenablage.",
                 if ax { "ok" } else { "fehlt" },
-                if ax { "" } else { "Steht der Schalter dort schon auf an (nach einem Neubau), aus- und wieder einschalten." },
+                if ax { "" } else { "Steht der Schalter dort schon auf an, den Eintrag ymshTalk mit „−“ entfernen und hier neu anfragen." },
             ),
         ];
     }
@@ -124,8 +129,12 @@ pub fn anfordern(id: &str, mikrofon_oeffnen: impl FnOnce() -> Result<(), String>
         if id == "mikrofon" && mac::mikrofon() == 0 {
             return mikrofon_oeffnen();
         }
-        if id == "bedienung" && !mac::bedienungshilfen() {
+        // Beim ersten Klick nur der Systemdialog (er trägt ymshTalk in die Liste ein und führt selbst
+        // dorthin). Beides zugleich legt Dialog und Einstellungen übereinander.
+        static GEFRAGT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+        if id == "bedienung" && !mac::bedienungshilfen() && !GEFRAGT.swap(true, std::sync::atomic::Ordering::SeqCst) {
             mac::bedienungshilfen_anfragen();
+            return Ok(());
         }
         std::process::Command::new("open").arg(url).status().map_err(|e| e.to_string())?;
     }

@@ -52,6 +52,8 @@ pub struct Settings {
     pub words: String,
     /// Diktate in verlauf.jsonl mitschreiben.
     pub history: bool,
+    /// Zeile mit der Tastenbelegung auf der Anzeige.
+    pub key_hint: bool,
     /// Deckkraft der Zeilenstreifen in Prozent.
     pub stripes: u32,
     /// Glas: Milchigkeit (Weichzeichnung und weißer Schleier) und Tönung, je 0 bis 100.
@@ -102,6 +104,7 @@ impl Default for Settings {
             end_space: true,
             words: String::new(),
             history: true,
+            key_hint: true,
             stripes: 45,
             frost: 35,
             tint: 50,

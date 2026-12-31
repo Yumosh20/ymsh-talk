@@ -830,6 +830,7 @@ fn ticker(app: Shared, handle: AppHandle) {
     let mut checked = Instant::now();
     let mut cancel_key = String::new();
     let mut reopened = Instant::now();
+    let (mut hover, mut ghost) = (None, false);
     loop {
         std::thread::sleep(Duration::from_millis(33));
         if checked.elapsed() >= Duration::from_secs(1) {
@@ -883,9 +884,19 @@ fn ticker(app: Shared, handle: AppHandle) {
                 }
             }
         }
+        // Liegt die Maus eine Sekunde auf der Anzeige, gibt sie den Blick frei; die Aufnahme läuft weiter.
+        // Die rote Abbruch-Meldung bleibt sichtbar.
+        let cancelled = app.session.lock().unwrap().cancelled;
+        let over = overlay_shown && !cancelled && handle.get_webview_window("overlay").is_some_and(|o| place::pointer_on(&o));
+        let clear = place::dwell(&mut hover, over, Instant::now());
+        if clear != ghost {
+            ghost = clear;
+            glass_effect(&app, &handle, !ghost);
+        }
         if window_open || overlay_shown {
             let mut state = app.snapshot();
             state["overlay"] = wanted.into();
+            state["ghost"] = ghost.into();
             let _ = handle.emit("state", state);
         }
         // Ohne Freigabe bleibt das Mikrofon zu: gefragt wird erst per Knopf oder beim Diktieren.
@@ -894,6 +905,19 @@ fn ticker(app: Shared, handle: AppHandle) {
         } else if !window_open && !recording {
             app.mic.close();
         }
+    }
+}
+
+/// Am Mac zeichnet das System das Glas hinter der Anzeige; CSS allein macht es nicht durchsichtig.
+fn glass_effect(app: &Shared, handle: &AppHandle, on: bool) {
+    let cfg = app.cfg();
+    if !cfg!(target_os = "macos") || cfg.theme != "glas" {
+        return;
+    }
+    if on {
+        apply_theme(handle, &cfg);
+    } else if let Some(o) = handle.get_webview_window("overlay") {
+        let _ = o.set_effects(None);
     }
 }
 
@@ -1204,7 +1228,7 @@ fn main() {
                 let _ = handle.autolaunch().enable();
             }
             // Beim ersten Start wird geladen: das Fenster zeigt den Fortschritt, auch bei --hidden.
-            if !hidden || (!testing && models_missing()) {
+            if !hidden || (!testing && (models_missing() || zugriff::etwas_fehlt())) {
                 main.show()?;
             }
 

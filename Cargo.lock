@@ -5055,7 +5055,7 @@ dependencies = [
 
 [[package]]
 name = "yumosh-talk"
-version = "2.25.0"
+version = "2.26.0"
 dependencies = [
  "arboard",
  "cpal",
