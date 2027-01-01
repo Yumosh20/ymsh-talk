@@ -7,7 +7,8 @@
 <link rel="stylesheet" href="theme.css">
 <style>
 *{box-sizing:border-box}
-html{background:var(--bg) fixed;min-height:100%;overflow-x:hidden}
+html,body{height:100%;overflow:hidden}
+html{background:var(--bg) fixed}
 /* Schmale Bildlaufleisten, die oben und unten Abstand zu den runden Ecken halten. */
 ::-webkit-scrollbar{width:8px}
 ::-webkit-scrollbar-track{background:transparent;margin:7px 0}
@@ -15,10 +16,30 @@ html{background:var(--bg) fixed;min-height:100%;overflow-x:hidden}
 ::-webkit-scrollbar-button{display:none}
 ::-webkit-resizer,::-webkit-scrollbar-corner{background:transparent}
 body{margin:0;font:14px/1.45 "Segoe UI",-apple-system,Arial,sans-serif;color:var(--fg);user-select:none;cursor:default}
-main{width:430px;padding:14px;display:flex;flex-direction:column;gap:9px}
-.cols,.col{display:flex;flex-direction:column;gap:9px;min-width:0}
-main.wide{width:860px}
-main.wide .cols{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+/* Kopf und Fuß stehen fest, links die Bereiche, rechts rollt nur der gewählte. */
+main{height:100%;padding:14px;display:flex;flex-direction:column;gap:10px}
+#rahmen{flex:1;min-height:0;display:flex;gap:12px}
+#nav{flex:none;width:132px;max-width:40%;display:flex;flex-direction:column;overflow:auto}
+#nav button{flex:none;text-align:left;border:0;border-radius:9px;padding:9px 12px;background:var(--stripe-a);color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+#nav button:nth-child(even){background:var(--stripe-b)}
+#nav button:hover{color:var(--fg)}
+#nav button.on{background:var(--accent-soft);color:var(--accent-text);font-weight:700}
+#seiten{flex:1;min-width:0;overflow:auto;padding:1px 6px 1px 1px}
+/* Breiteres Fenster, mehr Spalten; die Karten teilen sich die ganze Breite. */
+section{display:none;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr));gap:10px;align-items:start}
+section.on{display:grid;animation:seite .18s ease-out}
+@keyframes seite{from{opacity:0;transform:translateY(5px)}}
+#engine{white-space:nowrap}
+h2{margin:0;font-size:14px;font-weight:700}
+.row:has(>#dots){flex-wrap:wrap;justify-content:flex-end}
+#rechte{margin-bottom:10px}
+body:not([data-page=programm]) #rechte.gut{display:none}
+.frage{align-self:flex-start;border:1px solid var(--line);background:var(--fill);color:var(--hint);border-radius:9px;padding:0 9px;font-size:12px}
+.frage+.hint[hidden]{display:none}
+#mini b,#mini span{transition:opacity .12s}
+#mini{transition:background-color .12s,border-color .12s}
+#stage.ghost #mini{background:transparent!important;border-color:var(--accent-line)}
+#stage.ghost #mini b,#stage.ghost #mini span{opacity:0}
 .row{display:flex;align-items:center;gap:8px}
 .grow{flex:1}
 .brand{font-size:19px;font-weight:700}.brand b{color:var(--accent)}
@@ -98,25 +119,17 @@ input[type=range]{accent-color:var(--accent);width:150px}
 <main>
   <div class="row"><svg class="logo" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><rect x="8.5" y="2.5" width="7" height="12" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5M8 21.5h8"/></svg><span class="brand">yumosh <b>Talk</b></span><span class="pill" id="pill">Bereit</span></div>
 
-  <div class="cols"><div class="col">
+  <div id="rahmen">
+  <nav id="nav"><button data-page="diktat">Diktat</button><button data-page="tasten">Tasten</button><button data-page="anzeige">Anzeige</button><button data-page="text">Text</button><button data-page="aussehen">Aussehen</button><button data-page="programm">Programm</button></nav>
+  <div id="seiten">
   <div class="card list" id="rechte" hidden>
     <div class="row"><span class="muted grow">Freigaben</span><span class="muted" id="rechteStand"></span></div>
     <div id="rechteListe"></div>
     <div class="row" id="neustartZeile" hidden><span class="hint grow">Schon erlaubt, aber hier fehlt es noch?</span><button class="ghost" id="neustart">Neu starten</button></div>
   </div>
-
+  <section data-page="diktat">
   <div class="card">
-    <div class="row spread"><span class="muted">Aufnahme-Taste</span><button id="hk">…</button></div>
-    <div class="row spread"><span class="muted">Als Mail formulieren</span><button id="hkMail">…</button></div>
-    <div class="row spread"><span class="muted">Mit Korrektur diktieren</span><button id="hkFix">…</button></div>
-    <div class="row spread"><span class="muted">Abbrechen (2× drücken)</span><button id="hkCancel">…</button></div>
-    <div class="row spread"><span class="muted">Auslöser gedrückt halten bricht ab</span><button class="sw" data-s="holdCancel"></button></div>
-    <div class="row spread"><span class="muted">Tastenhinweis auf der Anzeige</span><button class="sw" data-s="keyHint"></button></div>
-    <div class="seg"><button data-mode="toggle">Ein / Aus</button><button data-mode="hold">Gedrückt halten</button></div>
-    <p class="hint">Klicke auf die Taste und drücke dann die gewünschte Taste oder Kombination. Esc beendet das Belegen (bei „Abbrechen“ wird Esc die Taste), Entf entfernt Mail-, Korrektur- und Abbrechen-Taste. Die Mail-Taste formuliert das Diktat mit dem lokalen Ollama aus.</p>
-  </div>
-
-  <div class="card">
+    <h2>Mikrofon und Erkennung</h2>
     <div class="row"><span class="muted">Mikrofon</span><select id="mic" class="grow"></select></div>
     <div class="row"><span class="hint grow" id="detHint">Pegel unten zeigt das gewählte Mikrofon.</span><button class="ghost" id="detect">Mikrofon automatisch suchen</button></div>
     <canvas id="wave"></canvas>
@@ -125,49 +138,57 @@ input[type=range]{accent-color:var(--accent);width:150px}
     <div class="row spread"><span class="muted">Schnelle Live-Vorschau (bei großem Modell)</span><button class="sw" data-s="quickPreview"></button></div>
     <p class="hint">Ein kleines Modell zeigt den Text beim Sprechen, eingefügt wird der vom gewählten Modell. Kostet rund 1 GB Grafikspeicher, einmalig 574 MB Download.</p>
   </div>
-
-  <div class="card list">
-    <div class="row"><span class="val grow">Ergebnis bleibt stehen</span><input type="range" id="linger" min="0" max="5000" step="100"><span class="muted num" id="lingerValue"></span></div>
-    <div class="row"><span class="val grow">Ausblenden dauert</span><input type="range" id="fade" min="0" max="1000" step="20"><span class="muted num" id="fadeValue"></span></div>
-    <div id="stage" title="Klick spielt die Vorschau noch einmal ab"><div id="mini"><span>● Eingefügt</span><b>So verschwindet die Anzeige.</b></div></div>
-    <p class="hint" id="total"></p>
-  </div>
-
   <div class="card">
-    <span class="muted">Theme</span>
-    <div class="seg"><button data-theme-id="dunkel">Dunkel</button><button data-theme-id="glas">Glas</button><button data-theme-id="schwarz">Schwarz</button><button data-theme-id="hell">Hell</button></div>
-    <div class="row"><span class="muted grow">Akzentfarbe</span><span class="row" id="dots"></span><input type="color" id="accent" title="Eigene Farbe"><button class="ghost" id="dice" title="Zufallsfarbe">🎲</button></div>
-    <div class="row"><span class="muted grow">Zeilenstreifen</span><input type="range" id="stripes" min="0" max="100" step="5"><span class="muted" id="stripesValue">45 %</span></div>
-    <div class="row glassonly"><span class="muted grow">Milchigkeit</span><input type="range" id="frost" min="0" max="100" step="5"><span class="muted" id="frostValue">35 %</span></div>
-    <div class="row glassonly"><span class="muted grow">Tönung</span><input type="range" id="tint" min="0" max="100" step="5"><span class="muted" id="tintValue">50 %</span></div>
-  </div>
-
-  </div><div class="col">
-  <div class="card">
-    <div class="row spread"><span class="muted">Transkript</span><button class="ghost" id="copyText">Kopieren</button></div>
+    <div class="row spread"><h2>Transkript</h2><button class="ghost" id="copyText">Kopieren</button></div>
     <div id="words" class="dim">Noch nichts aufgenommen.</div>
   </div>
-
   <div class="card">
-    <div class="row"><span class="muted grow">Verlauf</span><button class="ghost" id="reset">Verlauf zurücksetzen</button><button class="sw" data-s="history" title="Diktate lokal speichern"></button></div>
+    <div class="row"><h2 class="grow">Verlauf</h2><button class="ghost" id="reset">Verlauf zurücksetzen</button><button class="sw" data-s="history" title="Diktate lokal speichern"></button></div>
     <div id="past"></div>
     <p class="hint">Klick kopiert. Gespeichert wird nur auf diesem Rechner; Zurücksetzen archiviert, Strg+Z holt zurück.</p>
   </div>
-
+  </section>
+  <section data-page="tasten">
+  <div class="card">
+    <h2>Aufnehmen</h2>
+    <div class="row spread"><span class="muted">Aufnahme-Taste</span><button id="hk">…</button></div>
+    <div class="row spread"><span class="muted">Als Mail formulieren</span><button id="hkMail">…</button></div>
+    <div class="row spread"><span class="muted">Mit Korrektur diktieren</span><button id="hkFix">…</button></div>
+    <div class="row spread"><span class="muted">Abbrechen (2× drücken)</span><button id="hkCancel">…</button></div>
+    <div class="row spread"><span class="muted">Auslöser gedrückt halten bricht ab</span><button class="sw" data-s="holdCancel"></button></div>
+    <div class="seg"><button data-mode="toggle">Ein / Aus</button><button data-mode="hold">Gedrückt halten</button></div>
+    <p class="hint">Klicke auf die Taste und drücke dann die gewünschte Taste oder Kombination. Esc beendet das Belegen (bei „Abbrechen“ wird Esc die Taste), Entf entfernt Mail-, Korrektur- und Abbrechen-Taste. Die Mail-Taste formuliert das Diktat mit dem lokalen Ollama aus.</p>
+  </div>
+  <div class="card">
+    <div class="row"><h2 class="grow">Tasten im Fenster</h2><button class="ghost" id="hoehenWerk">Aufteilung ab Werk</button></div>
+    <div id="tasten" class="list"></div>
+  </div>
+  </section>
+  <section data-page="anzeige">
   <div class="card list">
+    <h2>Aufnahme-Anzeige</h2>
+    <div class="row"><span class="val grow">Ergebnis bleibt stehen</span><input type="range" id="linger" min="0" max="5000" step="100"><span class="muted num" id="lingerValue"></span></div>
+    <div class="row"><span class="val grow">Ausblenden dauert</span><input type="range" id="fade" min="0" max="1000" step="20"><span class="muted num" id="fadeValue"></span></div>
+    <div class="row"><span class="val grow">Durchsichtig unter der Maus nach</span><input type="range" id="peek" min="0" max="2000" step="50"><span class="muted num" id="peekValue"></span></div>
+    <div class="row spread"><span class="muted">Tastenhinweis auf der Anzeige</span><button class="sw" data-s="keyHint"></button></div>
+    <div id="stage" title="Klick spielt die Vorschau noch einmal ab, Maus darauf zeigt das Durchsichtigwerden"><div id="mini"><span>● Eingefügt</span><b>So verschwindet die Anzeige.</b></div></div>
+    <p class="hint" id="total"></p>
+  </div>
+  <div class="card">
+    <div class="row"><h2 class="grow">Warnung ohne Mikrofonsignal</h2><button class="ghost" id="warnTest">Vorführen</button></div>
+    <div class="seg"><button data-warn="aus">Aus</button><button data-warn="haupt">Hauptmonitor</button><button data-warn="alle">Alle</button><button data-warn="auswahl">Auswahl</button></div>
+    <div id="screens" class="list"></div>
+    <p class="hint">Kommt in den ersten 3 Sekunden nichts an oder fällt das Signal aus, blinkt der Bildschirm kurz rot und das Mikrofon wird neu geöffnet.</p>
+  </div>
+  </section>
+  <section data-page="text">
+  <div class="card list">
+    <h2>Einfügen</h2>
     <div class="row spread"><span class="val">In Zwischenablage kopieren</span><button class="sw" data-s="copy"></button></div>
     <div class="row spread"><span class="val">In aktives Textfeld einfügen</span><button class="sw" data-s="insert"></button></div>
-    <div class="row spread"><span class="val">Beim Anmelden starten</span><button class="sw" data-s="autostart"></button></div>
-    <div class="row"><span class="val grow">UI-Größe</span><button class="ghost" id="minus">−</button><button class="ghost" id="scale">100 %</button><button class="ghost" id="plus">+</button></div>
   </div>
-
-  <div class="card">
-    <div class="row spread"><span class="muted">Versprecher bei jedem Diktat korrigieren</span><button class="sw" data-s="fix"></button></div>
-    <textarea id="fixRules" rows="2" spellcheck="false" placeholder="Eigene Regeln, z. B.: Bei „streich den letzten Satz“ den Satz davor entfernen."></textarea>
-    <p class="hint">Aus „am Montag, nein, am Dienstag“ wird „am Dienstag“. Ausgeschaltet gilt das nur für die Korrektur-Taste. Rechnet lokal mit Ollama (qwen3:8b, etwa 6 GB Grafikspeicher) und fügt nie neue Wörter hinzu; das Gesagte bleibt im Verlauf.</p>
-  </div>
-
   <div class="card list">
+    <h2>Schreibweise</h2>
     <div class="row spread"><span class="val">Füllwörter streichen (äh, ähm)</span><button class="sw" data-s="fillers"></button></div>
     <div class="row spread"><span class="val">Satzanfänge großschreiben</span><button class="sw" data-s="capitals"></button></div>
     <div class="row spread"><span class="val">Leerzeichen nach Satzzeichen</span><button class="sw" data-s="punctSpace"></button></div>
@@ -176,31 +197,43 @@ input[type=range]{accent-color:var(--accent);width:150px}
     <textarea id="own" rows="3" spellcheck="false" placeholder="DaVinci&#10;yu mosh = yumosh"></textarea>
     <p class="hint">Eine Zeile je Wort. „gehört = richtig“ ersetzt, ein Wort allein setzt die Schreibweise. „info at example punkt de“ wird von selbst zur Adresse. Textbaustein: „meine signatur = Viele Grüße\nAlex“ (\n ist ein Zeilenumbruch).</p>
   </div>
-
   <div class="card">
-    <div class="row"><span class="muted grow">Warnung ohne Mikrofonsignal</span><button class="ghost" id="warnTest">Vorführen</button></div>
-    <div class="seg"><button data-warn="aus">Aus</button><button data-warn="haupt">Hauptmonitor</button><button data-warn="alle">Alle</button><button data-warn="auswahl">Auswahl</button></div>
-    <div id="screens" class="list"></div>
-    <p class="hint">Kommt in den ersten 3 Sekunden nichts an oder fällt das Signal aus, blinkt der Bildschirm kurz rot und das Mikrofon wird neu geöffnet.</p>
+    <h2>Korrektur</h2>
+    <div class="row spread"><span class="muted">Versprecher bei jedem Diktat korrigieren</span><button class="sw" data-s="fix"></button></div>
+    <textarea id="fixRules" rows="2" spellcheck="false" placeholder="Eigene Regeln, z. B.: Bei „streich den letzten Satz“ den Satz davor entfernen."></textarea>
+    <p class="hint">Aus „am Montag, nein, am Dienstag“ wird „am Dienstag“. Ausgeschaltet gilt das nur für die Korrektur-Taste. Rechnet lokal mit Ollama (qwen3:8b, etwa 6 GB Grafikspeicher) und fügt nie neue Wörter hinzu; das Gesagte bleibt im Verlauf.</p>
   </div>
-
+  </section>
+  <section data-page="aussehen">
   <div class="card">
+    <h2>Theme und Größe</h2>
+    <div class="seg"><button data-theme-id="dunkel">Dunkel</button><button data-theme-id="glas">Glas</button><button data-theme-id="schwarz">Schwarz</button><button data-theme-id="hell">Hell</button></div>
+    <div class="row"><span class="muted grow">Akzentfarbe</span><span class="row" id="dots"></span><input type="color" id="accent" title="Eigene Farbe"><button class="ghost" id="dice" title="Zufallsfarbe">🎲</button></div>
+    <div class="row"><span class="val grow">UI-Größe</span><button class="ghost" id="minus">−</button><button class="ghost" id="scale">100 %</button><button class="ghost" id="plus">+</button></div>
+    <div class="row"><span class="muted grow">Zeilenstreifen</span><input type="range" id="stripes" min="0" max="100" step="5"><span class="muted" id="stripesValue">45 %</span></div>
+    <div class="row glassonly"><span class="muted grow">Milchigkeit</span><input type="range" id="frost" min="0" max="100" step="5"><span class="muted" id="frostValue">35 %</span></div>
+    <div class="row glassonly"><span class="muted grow">Tönung</span><input type="range" id="tint" min="0" max="100" step="5"><span class="muted" id="tintValue">50 %</span></div>
+  </div>
+  </section>
+  <section data-page="programm">
+  <div class="card list">
+    <h2>Start</h2>
+    <div class="row spread"><span class="val">Beim Anmelden starten</span><button class="sw" data-s="autostart"></button></div>
+    <p class="hint" id="schliessen">Fenster schließen minimiert in den Tray. Die Anzeige bleibt oben mittig.</p>
+  </div>
+  <div class="card">
+    <h2>Updates</h2>
     <div class="row"><span class="muted grow" id="upState">Version</span><button class="ghost" id="upCheck">Jetzt prüfen</button></div>
     <div class="row spread" id="upAuto"><span class="val">Automatisch aktualisieren</span><button class="sw" data-s="autoUpdate"></button></div>
     <div class="row"><button id="upGo" hidden>Jetzt installieren</button><button class="ghost" id="upBack" hidden></button></div>
     <p class="hint" id="upLast"></p>
   </div>
-
-  <div class="card">
-    <div class="row"><span class="muted grow">Tasten im Fenster</span><button class="ghost" id="hoehenWerk">Kästen ab Werk</button></div>
-    <div id="tasten" class="list"></div>
+  </section>
   </div>
-
-  </div></div>
+  </div>
 
   <div id="err"></div>
   <div class="row"><button id="rec">Aufnahme starten</button><button class="ghost" id="quit">Beenden</button></div>
-  <p class="hint">Fenster schließen minimiert in den Tray · Overlay bleibt oben mittig.</p>
 </main>
 <script src="words.js"></script>
 <script src="theme.js"></script>
@@ -229,7 +262,7 @@ $('reset').onclick=async()=>{try{undo.push(await resetHistory());redo.length=0;e
 
 const err=m=>{ownErr=m||'';showErr()};
 const showErr=()=>setText($('err'),ownErr||engineErr);
-const undo=[],redo=[],SLIDERS=['stripes','frost','tint','linger','fade'];
+const undo=[],redo=[],SLIDERS=['stripes','frost','tint','linger','fade','peek'];
 let cfgSeen='';
 async function save(patch,from=undo){
   const before=Object.fromEntries(Object.keys(patch).map(k=>[k,cfg[k]]));
@@ -265,7 +298,30 @@ let zieht=null;
 const kasten=(k,min)=>Bedienung.hoehe($(k),{fest:true,min,lies:()=>cfg&&(zieht||cfg.hoehen)[k],
   schreibe:v=>{if(v)zieht[k]=v;else delete zieht[k]},merke:()=>zieht={...cfg.hoehen},verwerfe:()=>zieht=null,
   fertig:()=>{const hoehen=zieht;zieht=null;save({hoehen})}});
-const kaesten=[kasten('words',48),kasten('past',60)];
+const kaesten=[kasten('words',48),kasten('past',60),
+  Bedienung.breite($('nav'),{min:90,max:()=>260,lies:()=>cfg&&(zieht||cfg.hoehen).nav,
+    schreibe:v=>{if(v)zieht.nav=v;else delete zieht.nav},merke:()=>zieht={...cfg.hoehen},verwerfe:()=>zieht=null,
+    fertig:()=>{const hoehen=zieht;zieht=null;save({hoehen})}})];
+// Die gewählte Seite merkt sich das Fenster selbst.
+function seite(id){
+  stopCapture();
+  if(!document.querySelector('section[data-page='+id+']'))id='diktat';
+  document.body.dataset.page=id;
+  document.querySelectorAll('section,#nav button').forEach(e=>e.classList.toggle('on',e.dataset.page===id));
+  $('seiten').scrollTop=0;
+  try{localStorage.setItem('seite',id)}catch{}
+  if(cfg)kaesten.forEach(f=>f());
+}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>seite(b.dataset.page));
+// Lange Erklärungen stehen hinter einem Fragezeichen.
+for(const p of document.querySelectorAll('.card>p.hint:not([id])')){
+  const b=document.createElement('button');b.type='button';b.className='frage';b.textContent='?';b.title='Erklärung zeigen';
+  p.hidden=true;b.onclick=()=>p.hidden=!p.hidden;p.before(b);
+}
+// Vorschau: wie die echte Anzeige wird sie unter der Maus durchsichtig.
+let blick;
+$('stage').onmouseenter=()=>blick=setTimeout(()=>$('stage').classList.add('ghost'),+$('peek').value);
+$('stage').onmouseleave=()=>{clearTimeout(blick);$('stage').classList.remove('ghost')};
 $('hoehenWerk').onclick=()=>save({hoehen:{}});
 const MODELS={'large-v3-turbo':'large-v3-turbo (Schnell)','large-v3-turbo-q5_0':'large-v3-turbo klein (am schnellsten, wenig Grafikspeicher)','large-v3-q5_0':'large-v3 (Präzise)'};
 function fillModels(list){$('model').replaceChildren(...list.map(m=>option(m,MODELS[m]||m)))}
@@ -305,6 +361,7 @@ const cv=$('wave'),cx=cv.getContext('2d');
 let shown=new Array(48).fill(0),target=shown.slice(),active=false;
 let then=0;
 function draw(now=0){
+  if(!cv.clientWidth){then=now;return requestAnimationFrame(draw)}
   const dt=Math.min(64,now-then||16);then=now;
   const dpr=devicePixelRatio,w=cv.clientWidth,h=cv.clientHeight;
   if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
@@ -370,7 +427,7 @@ $('own').oninput=()=>{clearTimeout(typing);typing=setTimeout(()=>save({words:$('
 $('own').onchange=()=>{clearTimeout(typing);save({words:$('own').value})};
 $('fixRules').onchange=()=>save({fixRules:$('fixRules').value});
 const seconds=ms=>(ms/1000).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:2})+' s';
-function shownAs(key,v){return key==='linger'?seconds(v):key==='fade'?v+' ms':v+' %'}
+function shownAs(key,v){return key==='linger'?seconds(v):key==='fade'?v+' ms':key==='peek'?(v?seconds(v):'sofort'):v+' %'}
 // Vorschau in Echtzeit: erscheinen, stehen bleiben, ausblenden.
 let played='',timer;
 function preview(linger,fade,again){
@@ -393,6 +450,7 @@ for(const key of SLIDERS){
   $(key).oninput=()=>{
     const v=+$(key).value;$(key+'Value').textContent=shownAs(key,v);
     if(key==='linger'||key==='fade')preview(+$('linger').value,+$('fade').value);
+    else if(key==='peek')return;
     else if(key==='stripes')document.documentElement.style.setProperty('--staerke',v+'%');else applyTheme({...cfg,[key]:v});
   };
   $(key).onchange=()=>{const v=+$(key).value;$(key).blur();save({[key]:v})};
@@ -441,6 +499,7 @@ async function ladeRechte(){
   const list=await invoke('rechte'),seen=JSON.stringify(list)+warDort;
   if(seen===rechteAlt)return;rechteAlt=seen;
   $('rechte').hidden=!list.length;
+  $('rechte').classList.toggle('gut',list.every(r=>r.stand==='ok'));
   const fehlt=list.filter(r=>r.stand!=='ok').length;
   $('rechteStand').textContent=fehlt?fehlt+' fehlt':'alles erteilt';
   $('neustartZeile').hidden=!(warDort&&fehlt);
@@ -504,22 +563,9 @@ if(MAC){
   render(await invoke('get_state'));
   showPast();
   await listen('state',e=>render(e.payload));
-  // Passt eine Spalte nicht auf den Bildschirm, werden es zwei.
-  const main=document.querySelector('main');
-  let last='';
-  async function layout(){
-    // Offene Auswahlliste nicht stören.
-    if(document.activeElement&&document.activeElement.tagName==='SELECT')return;
-    const room=await invoke('room');
-    // Höhe als eine Spalte ausrechnen, statt das Layout zum Messen umzuschalten.
-    const cols=main.querySelector('.cols'),[a,b]=cols.children;
-    const single=main.classList.contains('wide')?main.offsetHeight-cols.offsetHeight+a.offsetHeight+b.offsetHeight+9:main.offsetHeight;
-    main.classList.toggle('wide',single>room);
-    const size={width:main.offsetWidth,height:main.offsetHeight},key=[size.width,size.height,cfg.uiScale].join();
-    if(key!==last){last=key;await invoke('fit',size)}
-  }
-  setInterval(layout,150);
-  layout();draw();
+  let zuletzt;try{zuletzt=localStorage.getItem('seite')}catch{}
+  seite(zuletzt||'diktat');
+  draw();
 })();
 </script>
 </body>

@@ -52,6 +52,8 @@ pub struct Settings {
     pub words: String,
     /// Diktate in verlauf.jsonl mitschreiben.
     pub history: bool,
+    /// So lange liegt die Maus auf der Anzeige, bis sie durchsichtig wird (ms).
+    pub peek: u32,
     /// Zeile mit der Tastenbelegung auf der Anzeige.
     pub key_hint: bool,
     /// Deckkraft der Zeilenstreifen in Prozent.
@@ -104,6 +106,7 @@ impl Default for Settings {
             end_space: true,
             words: String::new(),
             history: true,
+            peek: 300,
             key_hint: true,
             stripes: 45,
             frost: 35,
@@ -215,6 +218,7 @@ impl Settings {
         self.tint = self.tint.min(100);
         self.linger = self.linger.min(5000);
         self.fade = self.fade.min(1000);
+        self.peek = self.peek.min(2000);
         if !["aus", "haupt", "alle", "auswahl"].contains(&self.warn.as_str()) {
             self.warn = "haupt".into();
         }

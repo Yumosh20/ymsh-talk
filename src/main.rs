@@ -754,43 +754,6 @@ fn clear_glass(cfg: &Settings) -> bool {
     cfg.frost < 20
 }
 
-/// Bildschirm in logischen Pixeln (nach Windows-Skalierung).
-fn screen_size(w: &tauri::WebviewWindow) -> (f64, f64) {
-    w.current_monitor()
-        .ok()
-        .flatten()
-        .or_else(|| w.primary_monitor().ok().flatten())
-        .map(|m| (m.size().width as f64 / m.scale_factor(), m.size().height as f64 / m.scale_factor()))
-        .unwrap_or((1920.0, 1080.0))
-}
-
-/// Platz für den Inhalt in CSS-Pixeln bei der eingestellten UI-Größe.
-#[tauri::command]
-fn room(app: State<Shared>, handle: AppHandle) -> f64 {
-    let zoom = app.cfg().ui_scale as f64 / 100.0;
-    handle.get_webview_window("main").map_or(900.0, |w| (screen_size(&w).1 - 100.0) / zoom)
-}
-
-/// Passt das Fenster an den Inhalt an und holt es zurück, falls es aus dem Bild ragt.
-#[tauri::command]
-fn fit(app: State<Shared>, handle: AppHandle, width: f64, height: f64) {
-    let zoom = app.cfg().ui_scale as f64 / 100.0;
-    let Some(w) = handle.get_webview_window("main") else { return };
-    let (screen_w, screen_h) = screen_size(&w);
-    // Passt die Höhe nicht, braucht die Bildlaufleiste eigenen Platz, sonst verdeckt sie die Karten.
-    let bar = if height * zoom > screen_h - 100.0 { 10.0 } else { 0.0 };
-    let size = LogicalSize::new(((width + bar) * zoom).min(screen_w), (height * zoom).min(screen_h - 100.0));
-    let _ = w.set_size(size);
-    if let (Ok(pos), Ok(Some(m))) = (w.outer_position(), w.current_monitor()) {
-        let scale = m.scale_factor();
-        let right = (pos.x - m.position().x) as f64 / scale + size.width;
-        let bottom = (pos.y - m.position().y) as f64 / scale + size.height + 40.0;
-        if right > screen_w || bottom > screen_h - 40.0 {
-            let _ = w.center();
-        }
-    }
-}
-
 #[tauri::command]
 fn rechte() -> Vec<Value> {
     zugriff::liste()
@@ -884,11 +847,12 @@ fn ticker(app: Shared, handle: AppHandle) {
                 }
             }
         }
-        // Liegt die Maus eine Sekunde auf der Anzeige, gibt sie den Blick frei; die Aufnahme läuft weiter.
+        // Liegt die Maus lange genug auf der Anzeige, gibt sie den Blick frei; die Aufnahme läuft weiter.
         // Die rote Abbruch-Meldung bleibt sichtbar.
         let cancelled = app.session.lock().unwrap().cancelled;
         let over = overlay_shown && !cancelled && handle.get_webview_window("overlay").is_some_and(|o| place::pointer_on(&o));
-        let clear = place::dwell(&mut hover, over, Instant::now());
+        let after = Duration::from_millis(u64::from(app.cfg.lock().unwrap().peek));
+        let clear = place::dwell(&mut hover, over, Instant::now(), after);
         if clear != ghost {
             ghost = clear;
             glass_effect(&app, &handle, !ghost);
@@ -1192,13 +1156,11 @@ fn main() {
         .plugin(tauri_plugin_global_shortcut::Builder::new().with_handler(|h, key, event| on_hotkey(h, key, event.state())).build())
         .manage(app.clone())
         .invoke_handler(tauri::generate_handler![
-            get_state, devices, models, toggle_recording, save_settings, hotkey_pause, autodetect, copy_text, room, fit, quit, frames, history::history, history::history_reset, history::history_restore, rechte, recht_anfordern, neustart, monitors, warn_test, update::update_status, update::update_check, update::update_install, update::update_rollback
+            get_state, devices, models, toggle_recording, save_settings, hotkey_pause, autodetect, copy_text, quit, frames, history::history, history::history_reset, history::history_restore, rechte, recht_anfordern, neustart, monitors, warn_test, update::update_status, update::update_check, update::update_install, update::update_rollback
         ])
         .on_window_event(|window, event| {
-            if let tauri::WindowEvent::Moved(p) = event {
-                if window.label() == "main" {
-                    place::save(p.x, p.y);
-                }
+            if matches!(event, tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_)) && window.label() == "main" {
+                place::save(window);
             }
             // Schließen minimiert in den Tray.
             if let tauri::WindowEvent::CloseRequested { api, .. } = event {
@@ -1218,7 +1180,7 @@ fn main() {
 
             let main = handle.get_webview_window("main").ok_or("Hauptfenster fehlt")?;
             let _ = main.set_zoom(cfg.ui_scale as f64 / 100.0);
-            place::restore(&main);
+            place::restore(&main, cfg.ui_scale as f64 / 100.0);
             // Der Autostart soll bleiben: fehlt der Eintrag, wird er neu gesetzt (nicht aus dem Bauordner).
             let installed = std::env::current_exe().is_ok_and(|p| {
                 let p = p.to_string_lossy();

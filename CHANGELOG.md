@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.27.0 · 01.01.2027
+
+- Aufgeräumtes Einstellungsfenster: links Diktat, Tasten, Anzeige, Text, Aussehen und Programm, Erklärungen hinter „?“
+- Das Fenster lässt sich frei ziehen und maximieren; breiter gibt mehr Spalten, Größe und Lage werden gemerkt
+- Neuer Regler „Durchsichtig unter der Maus nach“ (sofort bis 2 s, ab Werk 0,3 s), auch der Übergang ist flinker
+
 ## 2.26.0 · 01.01.2027
 
 - Liegt die Maus 1 Sekunde auf der Aufnahme-Anzeige, blinkt ihr Rahmen und sie wird durchsichtig, nur die Pegelkurve bleibt schwach sichtbar; Maus weg, wieder normal. Die Aufnahme läuft weiter

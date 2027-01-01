@@ -32,7 +32,7 @@ html,body{height:100%;margin:0;background:transparent;overflow:hidden;font-famil
 :root[data-theme=glas] #box.lupe{left:8px;top:3px;width:calc(100vw - 16px);height:calc(100vh - 6px)}
 :root[data-theme=glas] #dot{left:32px}:root[data-theme=glas] #status{left:50px}:root[data-theme=glas] #hint{right:32px}
 :root[data-theme=glas] #text{left:32px;right:32px}
-#wave{position:absolute;inset:0;width:100%;height:100%;transition:opacity .2s}
+#wave{position:absolute;inset:0;width:100%;height:100%;transition:opacity .12s}
 #dot{position:absolute;left:20px;top:20px;width:10px;height:10px;border-radius:50%;background:var(--off);transition:background-color .25s}
 .rec #dot{background:var(--accent);animation:pulse 1.4s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.5;transform:scale(.82)}}
@@ -51,10 +51,10 @@ html,body{height:100%;margin:0;background:transparent;overflow:hidden;font-famil
 /* Maus liegt darauf: Der Rahmen blinkt, alles wird durchsichtig, nur die Tonspur bleibt grob erkennbar.
    Nur Deckkraft, damit Größe und Lage gleich bleiben. */
 #ring{position:absolute;inset:0;border:2px solid var(--accent);border-radius:inherit;opacity:0;pointer-events:none}
-#status,#hint,#text,#tint,#lens{transition:opacity .2s}
+#status,#hint,#text,#tint,#lens{transition:opacity .12s}
 #box.ghost{background:transparent;border-color:transparent}
 :root[data-theme=glas] #box.ghost{background:none}
-#box.ghost #ring{animation:ring .9s ease-in-out forwards}
+#box.ghost #ring{animation:ring .45s ease-in-out forwards}
 @keyframes ring{0%{opacity:0}15%,55%,90%{opacity:1}35%,75%{opacity:.05}100%{opacity:.25}}
 #box.ghost #status,#box.ghost #hint,#box.ghost #text,#box.ghost #holdbar,#box.ghost #tint,#box.ghost #lens{opacity:0}
 #box.ghost #dot{animation:none;opacity:0}
